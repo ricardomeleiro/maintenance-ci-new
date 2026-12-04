@@ -3,9 +3,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
+from config import get_public_base_url, get_effective_root_path
 from database import get_db
+from template_env import templates
 from dependencies import require_login, require_approver, add_audit
 from models.user import User, Role
 from models.ticket import (
@@ -16,7 +17,6 @@ from models.ticket import (
 from models.settings import ApprovalConfig
 
 router = APIRouter(prefix="/approvals")
-templates = Jinja2Templates(directory="templates")
 
 CALENDAR_EVENT_COLORS = {
     TicketStatus.APPROVED: "#0d6efd",
@@ -145,11 +145,13 @@ def maintenance_calendar(
 
 @router.get("/calendar/events", response_class=JSONResponse)
 def calendar_events(
+    request: Request,
     status: Optional[str] = None,
     category: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_approver),
 ):
+    prefix = get_effective_root_path(request)
     query = db.query(Ticket).filter(
         Ticket.status.in_([
             TicketStatus.APPROVED,
@@ -209,7 +211,7 @@ def calendar_events(
                 "completed_at": t.completed_at.strftime("%d/%m/%Y") if t.completed_at else None,
                 "duration_days": t.duration_days,
                 "cost_formatted": t.cost_formatted if t.service_cost is not None else None,
-                "ticket_url": f"/tickets/{t.id}",
+                "ticket_url": f"{prefix}/tickets/{t.id}",
             },
         }
         if end_str:
@@ -393,7 +395,7 @@ async def approve_ticket(
     background_tasks.add_task(
         notify_requester_status_changed,
         ticket, new_status.value, requester_email, history_note, ticket.scheduled_date,
-        str(request.base_url).rstrip("/"),
+        get_public_base_url(request),
     )
 
     if new_status == TicketStatus.APPROVED:
@@ -442,7 +444,7 @@ async def reject_ticket(
     background_tasks.add_task(
         notify_requester_status_changed,
         ticket, "rejected", requester_email, rejection_reason,
-        base_url=str(request.base_url).rstrip("/"),
+        base_url=get_public_base_url(request),
     )
 
     return RedirectResponse("/tickets", status_code=302)
@@ -547,7 +549,7 @@ async def start_execution(
     background_tasks.add_task(
         notify_requester_status_changed,
         ticket, "in_progress", requester_email, history_note,
-        base_url=str(request.base_url).rstrip("/"),
+        base_url=get_public_base_url(request),
     )
 
     return RedirectResponse(_safe_redirect(redirect_to, f"/tickets/{ticket_id}"), status_code=302)
@@ -609,7 +611,7 @@ async def complete_ticket(
     background_tasks.add_task(
         notify_requester_status_changed,
         ticket, "completed", requester_email, base_note,
-        base_url=str(request.base_url).rstrip("/"),
+        base_url=get_public_base_url(request),
     )
 
     return RedirectResponse(f"/tickets/{ticket_id}", status_code=302)

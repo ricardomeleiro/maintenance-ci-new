@@ -4,10 +4,10 @@
 
 {% block navbar_actions %}
 <div class="d-flex gap-2">
-  <a href="/admin/users/import" class="btn btn-outline-secondary btn-sm">
+  <a href="{{ root_path }}/admin/users/import" class="btn btn-outline-secondary btn-sm">
     <i class="bi bi-file-earmark-arrow-up me-1"></i>Importar CSV
   </a>
-  <a href="/admin/users/new" class="btn btn-primary btn-sm">
+  <a href="{{ root_path }}/admin/users/new" class="btn btn-primary btn-sm">
     <i class="bi bi-person-plus me-1"></i>Novo Usuário
   </a>
 </div>
@@ -67,19 +67,19 @@
             <td class="text-muted small">{{ u.created_at.strftime('%d/%m/%Y') }}</td>
             <td>
               <div class="d-flex gap-1">
-                <a href="/admin/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-secondary"
+                <a href="{{ root_path }}/admin/users/{{ u.id }}/edit" class="btn btn-sm btn-outline-secondary"
                    title="Editar">
                   <i class="bi bi-pencil"></i>
                 </a>
                 {% if u.id != current_user.id %}
-                <form method="post" action="/admin/users/{{ u.id }}/toggle"
+                <form method="post" action="{{ root_path }}/admin/users/{{ u.id }}/toggle"
                       onsubmit="return confirm('Alterar status do usuário {{ u.name }}?')">
                   <button class="btn btn-sm btn-outline-{{ 'warning' if u.is_active else 'success' }}"
                           title="{{ 'Desativar' if u.is_active else 'Ativar' }}">
                     <i class="bi bi-{{ 'pause-circle' if u.is_active else 'play-circle' }}"></i>
                   </button>
                 </form>
-                <form method="post" action="/admin/users/{{ u.id }}/delete"
+                <form method="post" action="{{ root_path }}/admin/users/{{ u.id }}/delete"
                       onsubmit="return confirm('Tem certeza que deseja REMOVER permanentemente o usuário {{ u.name }}?\n\nEsta ação não pode ser desfeita.')">
                   <button type="submit" class="btn btn-sm btn-outline-danger" title="Remover conta">
                     <i class="bi bi-trash3"></i>

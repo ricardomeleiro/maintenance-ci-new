@@ -3,12 +3,22 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-MSG="${1:-feat: calendario de manutencoes, fornecedor no N2 e indicadores de duracao e custo}"
+MSG="${1:-feat: integracao Authentik OIDC, Hub Chouest, subpath /predial360, calendario e indicadores}"
+
+# Protecao contra locks/refs do Google Drive
+find .git -name "*.lock" -delete 2>/dev/null || true
+git fetch origin main
+find .git -name "*.lock" -delete 2>/dev/null || true
+if ! git show-ref --verify --quiet refs/heads/main; then
+  git update-ref refs/heads/main refs/remotes/origin/main
+  git symbolic-ref HEAD refs/heads/main
+  git reset --mixed HEAD
+fi
 
 echo "==> Verificando alteracoes..."
-git status -s
-
 git add -A
+git reset -q -- .env .env.portainer.local 2>/dev/null || true
+git status -s
 
 if ! git diff --cached --quiet; then
   echo "==> Criando commit: $MSG"
@@ -30,3 +40,4 @@ echo ""
 echo "Imagens que serao atualizadas no Docker Hub para o Portainer:"
 echo "  rickdevs/manutencao-app:latest"
 echo "  rickdevs/manutencao-app:sha-${SHORT_SHA}"
+echo "  rickdevs/manutencao-nginx:latest"

@@ -3,7 +3,7 @@
 {% block page_title %}Relatórios e Indicadores{% endblock %}
 
 {% block navbar_actions %}
-<a href="/approvals/calendar" class="btn btn-sm btn-outline-primary">
+<a href="{{ root_path }}/approvals/calendar" class="btn btn-sm btn-outline-primary">
   <i class="bi bi-calendar3 me-1"></i>Calendário de Manutenções
 </a>
 {% endblock %}
@@ -200,7 +200,7 @@
         </thead>
         <tbody class="small">
           {% for t in completed_works %}
-          <tr onclick="location.href='/tickets/{{ t.id }}'">
+          <tr onclick="location.href='{{ root_path }}/tickets/{{ t.id }}'">
             <td class="text-muted">{{ t.id }}</td>
             <td class="fw-semibold">{{ t.title }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
@@ -275,7 +275,7 @@
         </thead>
         <tbody>
           {% for t in recent_tickets %}
-          <tr style="cursor:pointer" onclick="location.href='/tickets/{{ t.id }}'">
+          <tr style="cursor:pointer" onclick="location.href='{{ root_path }}/tickets/{{ t.id }}'">
             <td class="text-muted">{{ t.id }}</td>
             <td>{{ t.title }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>

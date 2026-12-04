@@ -3,7 +3,7 @@
 {% block page_title %}Meu Painel{% endblock %}
 
 {% block navbar_actions %}
-<a href="/tickets/new" class="btn btn-primary btn-sm">
+<a href="{{ root_path }}/tickets/new" class="btn btn-primary btn-sm">
   <i class="bi bi-plus-lg me-1"></i>Novo Chamado
 </a>
 {% endblock %}
@@ -41,7 +41,7 @@
 <div class="card border-0 shadow-sm">
   <div class="card-header bg-white d-flex justify-content-between align-items-center">
     <span class="fw-semibold">Meus Chamados Recentes</span>
-    <a href="/tickets" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+    <a href="{{ root_path }}/tickets" class="btn btn-sm btn-outline-secondary">Ver todos</a>
   </div>
   <div class="card-body p-0">
     {% if tickets %}
@@ -59,7 +59,7 @@
         </thead>
         <tbody>
           {% for t in tickets %}
-          <tr style="cursor:pointer" onclick="location.href='/tickets/{{ t.id }}'">
+          <tr style="cursor:pointer" onclick="location.href='{{ root_path }}/tickets/{{ t.id }}'">
             <td class="text-muted">{{ t.id }}</td>
             <td>{{ t.title }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
@@ -83,7 +83,7 @@
     <div class="text-center py-5 text-muted">
       <i class="bi bi-inbox fs-1 d-block mb-2"></i>
       Nenhum chamado ainda.
-      <a href="/tickets/new">Abrir o primeiro chamado</a>
+      <a href="{{ root_path }}/tickets/new">Abrir o primeiro chamado</a>
     </div>
     {% endif %}
   </div>
@@ -96,13 +96,13 @@
   document.addEventListener('DOMContentLoaded', function () {
     Predial360Tour.start({{ current_user.id }}, [
       {
-        sel: 'a[href="/tickets"]',
+        sel: 'a[href="{{ root_path }}/tickets"]',
         title: 'Registre seu primeiro chamado',
         text: 'Detectou um problema no prédio? Clique em <strong style="color:#60a5fa">Chamados</strong> para abrir uma solicitação de reparo ou manutenção. Nossa equipe receberá e avaliará sua requisição.',
         btnLabel: 'Ir para Chamados →',
         action: function () {
           sessionStorage.setItem('p360_cont', '1');
-          window.location.href = '/tickets/new';
+          window.location.href = '{{ root_path }}/tickets/new';
         }
       }
     ]);

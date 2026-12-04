@@ -2,11 +2,12 @@ from datetime import datetime, timedelta
 from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Request, Depends, Form, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
+from config import get_public_base_url
 from database import get_db
+from template_env import templates
 from dependencies import require_admin, require_approver, add_audit
 from models.user import User, Role, ROLE_LABELS
 from models.ticket import (
@@ -18,7 +19,6 @@ from models.email_log import EmailLog
 from services.auth import hash_password, generate_password
 
 router = APIRouter(prefix="/admin")
-templates = Jinja2Templates(directory="templates")
 
 
 @router.get("", response_class=HTMLResponse)
@@ -97,7 +97,7 @@ async def create_user(
     db.commit()
     add_audit(db, current_user.id, "user_created", "user", user.id, {"email": email})
 
-    base = str(request.base_url).rstrip("/")
+    base = get_public_base_url(request)
     change_link = f"{base}/first-login/{reset_token}"
     from services.notifications import notify_user_created
     background_tasks.add_task(notify_user_created, email, name, temp_password, change_link)
@@ -278,7 +278,7 @@ async def resend_password(
     add_audit(db, current_user.id, "user_password_reset", "user", user_id,
               {"email": user.email})
 
-    base = str(request.base_url).rstrip("/")
+    base = get_public_base_url(request)
     change_link = f"{base}/first-login/{reset_token}"
     from services.notifications import notify_user_created
     background_tasks.add_task(notify_user_created, user.email, user.name, new_password, change_link)
@@ -339,7 +339,7 @@ async def import_users_csv(
         normalized_rows.append({k.strip().lower(): (v or "").strip() for k, v in row.items()})
 
     valid_roles = {r.value for r in Role}
-    base = str(request.base_url).rstrip("/")
+    base = get_public_base_url(request)
 
     for i, row in enumerate(normalized_rows, start=2):
         row_label = f"linha {i}"

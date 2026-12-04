@@ -2,10 +2,11 @@ import os, uuid
 from typing import Optional, List
 from fastapi import APIRouter, BackgroundTasks, Request, Depends, Form, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
+from config import get_public_base_url
 from database import get_db
+from template_env import templates
 from dependencies import require_login, add_audit
 from models.user import User, Role
 from models.ticket import (
@@ -15,7 +16,6 @@ from models.ticket import (
 )
 
 router = APIRouter(prefix="/tickets")
-templates = Jinja2Templates(directory="templates")
 
 
 def _get_ticket_or_404(ticket_id: int, db: Session) -> Ticket:
@@ -159,7 +159,7 @@ async def create_ticket(
     from services.notifications import notify_ticket_created
     background_tasks.add_task(
         notify_ticket_created, ticket, current_user.name, approver_emails,
-        str(request.base_url).rstrip("/"),
+        get_public_base_url(request),
     )
 
     return RedirectResponse(f"/tickets/{ticket.id}", status_code=302)

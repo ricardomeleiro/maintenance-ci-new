@@ -258,7 +258,7 @@
       </div>
       {% endif %}
 
-      <form method="post" action="/login">
+      <form method="post" action="{{ root_path }}/login">
         <div>
           <label class="form-label" for="email">E-mail</label>
           <div class="input-wrap">
@@ -279,8 +279,15 @@
           <i class="bi bi-box-arrow-in-right"></i>Entrar
         </button>
       </form>
+
       <div style="text-align:center;margin-top:1.1rem">
-        <a href="/forgot-password"
+        <a href="{{ root_path }}/sso/callback"
+           style="color:rgba(255,255,255,.55);font-size:.82rem;text-decoration:none">
+          <i class="bi bi-arrow-left me-1"></i>Voltar e usar SSO do C-Innovation
+        </a>
+      </div>
+      <div style="text-align:center;margin-top:1.1rem">
+        <a href="{{ root_path }}/forgot-password"
            style="color:rgba(255,255,255,0.35);font-size:0.82rem;text-decoration:none;
                   transition:color 0.2s"
            onmouseover="this.style.color='#3b82f6'"

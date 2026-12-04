@@ -1,9 +1,11 @@
 from fastapi import FastAPI, Request, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy.orm import Session
+from config import settings, get_effective_root_path
 from database import get_db
+from template_env import templates
 from dependencies import get_current_user_optional
 from models.ticket import (
     Ticket, TicketStatus,
@@ -12,10 +14,36 @@ from models.ticket import (
 from models.user import Role
 from routers import auth, tickets, approvals, admin
 
-app = FastAPI(title="Sistema de Manutenção Predial", docs_url=None, redoc_url=None)
+app = FastAPI(
+    title="Sistema de Manutenção Predial",
+    root_path=settings.ROOT_PATH,
+    docs_url=None,
+    redoc_url=None,
+)
+
+# Sessão criptografada usada pelo authlib para state/nonce do OIDC
+_https_only = settings.BASE_URL.startswith("https") or bool(settings.OIDC_CLIENT_ID)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.SECRET_KEY,
+    https_only=_https_only,
+    same_site="lax",
+)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
-templates = Jinja2Templates(directory="templates")
+
+# Prepend root_path (ou X-Forwarded-Prefix) a Locations relativas em redirects.
+@app.middleware("http")
+async def _prefix_redirect_locations(request: Request, call_next):
+    response = await call_next(request)
+    prefix = get_effective_root_path(request)
+    if not prefix:
+        return response
+    loc = response.headers.get("location")
+    if loc and loc.startswith("/") and not loc.startswith("//") and not loc.startswith(prefix):
+        response.headers["location"] = prefix + loc
+    return response
+
 
 app.include_router(auth.router)
 app.include_router(tickets.router)
@@ -111,7 +139,8 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
 @app.exception_handler(403)
 async def redirect_or_forbidden(request: Request, exc):
     if exc.status_code == 307:
-        return RedirectResponse("/login", status_code=302)
+        prefix = get_effective_root_path(request)
+        return RedirectResponse(f"{prefix}/login", status_code=302)
     return templates.TemplateResponse(
         "errors/403.html", {"request": request}, status_code=403
     )

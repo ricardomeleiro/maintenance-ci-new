@@ -11,7 +11,7 @@
         <div class="alert alert-danger">{{ error }}</div>
         {% endif %}
 
-        <form method="post" action="/tickets/new" enctype="multipart/form-data">
+        <form method="post" action="{{ root_path }}/tickets/new" enctype="multipart/form-data">
           <div class="mb-3">
             <label class="form-label fw-semibold">Título <span class="text-danger">*</span></label>
             <input type="text" name="title" class="form-control" maxlength="300"
@@ -65,7 +65,7 @@
             <button type="submit" class="btn btn-primary">
               <i class="bi bi-send me-1"></i>Enviar Chamado
             </button>
-            <a href="/tickets" class="btn btn-outline-secondary">Cancelar</a>
+            <a href="{{ root_path }}/tickets" class="btn btn-outline-secondary">Cancelar</a>
           </div>
         </form>
       </div>

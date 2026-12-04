@@ -3,7 +3,7 @@
 {% block page_title %}Importar Usuários via CSV{% endblock %}
 
 {% block navbar_actions %}
-<a href="/admin/users" class="btn btn-outline-secondary btn-sm">
+<a href="{{ root_path }}/admin/users" class="btn btn-outline-secondary btn-sm">
   <i class="bi bi-arrow-left me-1"></i>Voltar
 </a>
 {% endblock %}
@@ -95,7 +95,7 @@
       {% endif %}
 
       {% if results.created %}
-      <a href="/admin/users" class="btn btn-primary btn-sm">
+      <a href="{{ root_path }}/admin/users" class="btn btn-primary btn-sm">
         <i class="bi bi-people me-1"></i>Ver lista de usuários
       </a>
       {% endif %}
@@ -109,7 +109,7 @@
         <i class="bi bi-upload me-1"></i>Selecionar arquivo CSV
       </div>
       <div class="card-body p-4">
-        <form method="post" action="/admin/users/import" enctype="multipart/form-data">
+        <form method="post" action="{{ root_path }}/admin/users/import" enctype="multipart/form-data">
           <div class="mb-3">
             <label class="form-label fw-semibold">Arquivo CSV <span class="text-danger">*</span></label>
             <input type="file" name="file" class="form-control" accept=".csv" required>

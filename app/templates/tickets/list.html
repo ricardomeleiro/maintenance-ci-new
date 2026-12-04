@@ -3,14 +3,14 @@
 {% block page_title %}Chamados{% endblock %}
 
 {% block navbar_actions %}
-<a href="/tickets/new" class="btn btn-primary btn-sm">
+<a href="{{ root_path }}/tickets/new" class="btn btn-primary btn-sm">
   <i class="bi bi-plus-lg me-1"></i>Novo Chamado
 </a>
 {% endblock %}
 
 {% block content %}
 <!-- Filters -->
-<form method="get" action="/tickets" class="card border-0 shadow-sm mb-4">
+<form method="get" action="{{ root_path }}/tickets" class="card border-0 shadow-sm mb-4">
   <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-sm-6 col-md-3">
@@ -79,7 +79,7 @@
         </thead>
         <tbody>
           {% for t in tickets %}
-          <tr style="cursor:pointer" onclick="location.href='/tickets/{{ t.id }}'">
+          <tr style="cursor:pointer" onclick="location.href='{{ root_path }}/tickets/{{ t.id }}'">
             <td class="text-muted">{{ t.id }}</td>
             <td class="fw-semibold">{{ t.title }}</td>
             {% if current_user.role.value != 'user' %}

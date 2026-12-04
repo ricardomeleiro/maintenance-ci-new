@@ -7,7 +7,6 @@ services:
   db:
     image: postgres:16-alpine
     container_name: manutencao_db
-    env_file: .env
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -24,9 +23,29 @@ services:
   app:
     image: rickdevs/manutencao-app:latest
     container_name: manutencao_app
-    env_file: .env
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-Predial360}
+      TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-}
+      BASE_URL: ${BASE_URL:-https://hub.c-innovation.com.br/predial360}
+      ROOT_PATH: ${ROOT_PATH:-/predial360}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URL: ${OIDC_REDIRECT_URL:-}
+      HUB_CHOUEST_VALIDATE_URL: ${HUB_CHOUEST_VALIDATE_URL:-https://uspavhggirccsknkrufx.supabase.co/functions/v1/validate-application-token}
+      HUB_CHOUEST_APP_ID: ${HUB_CHOUEST_APP_ID:-b276ef20-e1e1-487f-809d-86bbe4a00831}
+      AUTHENTIK_EVENTS_API: ${AUTHENTIK_EVENTS_API:-https://hub.c-innovation.com.br/api/v3/events/events/}
+      AUTHENTIK_API_TOKEN: ${AUTHENTIK_API_TOKEN:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
     depends_on:
       db:
         condition: service_healthy
@@ -38,12 +57,9 @@ services:
     image: rickdevs/manutencao-nginx:latest
     container_name: manutencao_nginx
     ports:
-      - "80:80"
-      - "443:443"
+      - "8090:80"
     depends_on:
       - app
-    volumes:
-      - ./nginx/ssl:/etc/nginx/ssl:ro
     restart: unless-stopped
 
 volumes:

@@ -3,7 +3,7 @@
 {% block page_title %}Painel Administrativo{% endblock %}
 
 {% block navbar_actions %}
-<a href="/admin/reports" class="btn btn-sm btn-outline-primary">
+<a href="{{ root_path }}/admin/reports" class="btn btn-sm btn-outline-primary">
   <i class="bi bi-bar-chart-line me-1"></i>Relatórios Detalhados
 </a>
 {% endblock %}
@@ -51,7 +51,7 @@
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-warning bg-opacity-10 d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-hourglass-split text-warning me-1"></i>Aguardando Aprovação</span>
-        <a href="/approvals/pending" class="btn btn-sm btn-outline-warning">Ver tudo</a>
+        <a href="{{ root_path }}/approvals/pending" class="btn btn-sm btn-outline-warning">Ver tudo</a>
       </div>
       <div class="card-body p-0">
         {% if pending_tickets %}
@@ -64,10 +64,10 @@
               {% for t in pending_tickets %}
               <tr>
                 <td class="text-muted">{{ t.id }}</td>
-                <td><a href="/tickets/{{ t.id }}" class="text-decoration-none">{{ t.title | truncate(40) }}</a></td>
+                <td><a href="{{ root_path }}/tickets/{{ t.id }}" class="text-decoration-none">{{ t.title | truncate(40) }}</a></td>
                 <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
                 <td>{% if t.current_approval_level %}<span class="badge bg-secondary">N{{ t.current_approval_level }}</span>{% else %}—{% endif %}</td>
-                <td><a href="/tickets/{{ t.id }}" class="btn btn-xs btn-sm btn-outline-primary py-0 px-2">Ver</a></td>
+                <td><a href="{{ root_path }}/tickets/{{ t.id }}" class="btn btn-xs btn-sm btn-outline-primary py-0 px-2">Ver</a></td>
               </tr>
               {% endfor %}
             </tbody>
@@ -85,7 +85,7 @@
     <div class="card border-0 shadow-sm h-100">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="fw-semibold"><i class="bi bi-clock-history me-1"></i>Atividade Recente</span>
-        <a href="/tickets" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+        <a href="{{ root_path }}/tickets" class="btn btn-sm btn-outline-secondary">Ver todos</a>
       </div>
       <div class="card-body p-0">
         {% if recent_tickets %}
@@ -96,7 +96,7 @@
             </thead>
             <tbody class="small">
               {% for t in recent_tickets %}
-              <tr style="cursor:pointer" onclick="location.href='/tickets/{{ t.id }}'">
+              <tr style="cursor:pointer" onclick="location.href='{{ root_path }}/tickets/{{ t.id }}'">
                 <td class="text-muted">{{ t.id }}</td>
                 <td>{{ t.title | truncate(35) }}</td>
                 <td><span class="badge bg-{{ STATUS_COLORS[t.status] }}">{{ STATUS_LABELS[t.status] }}</span></td>

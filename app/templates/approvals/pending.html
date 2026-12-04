@@ -3,7 +3,7 @@
 {% block page_title %}Fila de Aprovações e Execução{% endblock %}
 
 {% block navbar_actions %}
-<a href="/approvals/calendar" class="btn btn-outline-primary btn-sm">
+<a href="{{ root_path }}/approvals/calendar" class="btn btn-outline-primary btn-sm">
   <i class="bi bi-calendar3 me-1"></i>Calendário de Manutenções
 </a>
 {% endblock %}
@@ -136,13 +136,13 @@
           {% for t in review_tickets %}
           <tr>
             <td class="text-muted">{{ t.id }}</td>
-            <td><a href="/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
+            <td><a href="{{ root_path }}/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
             <td>{{ t.creator.name }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
             <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
             <td class="text-center">{{ approval_stepper(t.current_approval_level, num_levels) }}</td>
             <td class="text-muted">{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
-            <td><a href="/tickets/{{ t.id }}" class="btn btn-sm btn-primary">Analisar</a></td>
+            <td><a href="{{ root_path }}/tickets/{{ t.id }}" class="btn btn-sm btn-primary">Analisar</a></td>
           </tr>
           {% endfor %}
         </tbody>
@@ -188,7 +188,7 @@
           {% for t in other_level_tickets %}
           <tr>
             <td class="text-muted">{{ t.id }}</td>
-            <td><a href="/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
+            <td><a href="{{ root_path }}/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
             <td>{{ t.creator.name }}</td>
             <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
             <td class="text-center">{{ approval_stepper(t.current_approval_level, num_levels) }}</td>
@@ -201,7 +201,7 @@
             </td>
             <td class="text-muted">{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
             <td>
-              <a href="/tickets/{{ t.id }}#comments" class="btn btn-sm btn-outline-secondary">
+              <a href="{{ root_path }}/tickets/{{ t.id }}#comments" class="btn btn-sm btn-outline-secondary">
                 <i class="bi bi-chat-dots me-1"></i>Cobrar
               </a>
             </td>
@@ -233,7 +233,7 @@
           {% for t in approved_tickets %}
           <tr>
             <td class="text-muted">{{ t.id }}</td>
-            <td><a href="/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
+            <td><a href="{{ root_path }}/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
             <td>{{ t.creator.name }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
             <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
@@ -241,7 +241,7 @@
             <td class="text-muted">{{ t.location or '—' }}</td>
             <td class="text-muted">{{ t.scheduled_date.strftime('%d/%m/%Y') if t.scheduled_date else '—' }}</td>
             <td>
-              <a href="/tickets/{{ t.id }}" class="btn btn-sm btn-warning">
+              <a href="{{ root_path }}/tickets/{{ t.id }}" class="btn btn-sm btn-warning">
                 <i class="bi bi-calendar-check me-1"></i>Agendar / Iniciar
               </a>
             </td>
@@ -275,7 +275,7 @@
           {% for t in inprogress_tickets %}
           <tr>
             <td class="text-muted">{{ t.id }}</td>
-            <td><a href="/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
+            <td><a href="{{ root_path }}/tickets/{{ t.id }}" class="text-decoration-none fw-semibold">{{ t.title }}</a></td>
             <td>{{ t.creator.name }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
             <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
@@ -283,7 +283,7 @@
             <td class="text-muted">{{ t.effective_start_date.strftime('%d/%m/%Y') if t.effective_start_date else '—' }}</td>
             <td class="text-muted">{{ t.location or '—' }}</td>
             <td>
-              <a href="/tickets/{{ t.id }}" class="btn btn-sm btn-success">
+              <a href="{{ root_path }}/tickets/{{ t.id }}" class="btn btn-sm btn-success">
                 <i class="bi bi-check2-all me-1"></i>Concluir
               </a>
             </td>
