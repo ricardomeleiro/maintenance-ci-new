@@ -10,7 +10,7 @@ from database import get_db
 from dependencies import require_admin, require_approver, add_audit
 from models.user import User, Role, ROLE_LABELS
 from models.ticket import (
-    Ticket, TicketStatus, TicketCategory, TicketPriority,
+    Ticket, TicketStatus, TicketCategory, TicketPriority, format_brl,
     STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS, CATEGORY_LABELS,
 )
 from models.audit import AuditLog
@@ -464,6 +464,104 @@ def reports(
         func.date(Ticket.created_at)
     ).order_by("day").all()
 
+    # ── Indicadores de Execução: Duração da Obra, Custos e Fornecedores ──────
+    completed_tickets = (
+        db.query(Ticket)
+        .filter(Ticket.status == TicketStatus.COMPLETED)
+        .order_by(Ticket.completed_at.desc().nullslast(), Ticket.id.desc())
+        .all()
+    )
+    cost_tickets = (
+        db.query(Ticket)
+        .filter(Ticket.service_cost.isnot(None))
+        .all()
+    )
+    supplier_tickets = (
+        db.query(Ticket)
+        .filter(Ticket.supplier.isnot(None))
+        .all()
+    )
+
+    total_cost_num = sum(float(t.service_cost) for t in cost_tickets)
+    cost_tickets_count = len(cost_tickets)
+    avg_cost_num = (total_cost_num / cost_tickets_count) if cost_tickets_count else None
+
+    durations = [t.duration_days for t in completed_tickets if t.duration_days is not None]
+    duration_tickets_count = len(durations)
+    avg_duration_days = round(sum(durations) / duration_tickets_count, 1) if duration_tickets_count else None
+    max_duration_days = max(durations) if duration_tickets_count else None
+
+    # Custo por categoria
+    cost_cat_map = {}
+    for t in cost_tickets:
+        lbl = CATEGORY_LABELS[t.category]
+        cost_cat_map[lbl] = cost_cat_map.get(lbl, 0.0) + float(t.service_cost)
+    cost_by_category = sorted(cost_cat_map.items(), key=lambda x: x[1], reverse=True)
+
+    # Duração média por categoria (em dias)
+    dur_cat_lists = {}
+    for t in completed_tickets:
+        if t.duration_days is not None:
+            lbl = CATEGORY_LABELS[t.category]
+            dur_cat_lists.setdefault(lbl, []).append(t.duration_days)
+    duration_by_category = sorted(
+        [(lbl, round(sum(vals) / len(vals), 1)) for lbl, vals in dur_cat_lists.items()],
+        key=lambda x: x[1],
+        reverse=True,
+    )
+
+    # Evolução mensal de custos (últimos 12 meses com registro)
+    monthly_map = {}
+    for t in cost_tickets:
+        ref = t.completed_at or t.created_at
+        if ref:
+            ym_key = ref.strftime("%Y-%m")
+            ym_lbl = ref.strftime("%m/%Y")
+            entry = monthly_map.setdefault(ym_key, {"label": ym_lbl, "total": 0.0})
+            entry["total"] += float(t.service_cost)
+    monthly_costs = [
+        (v["label"], round(v["total"], 2))
+        for _, v in sorted(monthly_map.items())[-12:]
+    ]
+
+    # Indicadores por fornecedor
+    sup_map = {}
+    for t in supplier_tickets:
+        raw = (t.supplier or "").strip()
+        if not raw:
+            continue
+        key = raw.lower()
+        entry = sup_map.setdefault(key, {
+            "name": raw,
+            "count": 0,
+            "completed": 0,
+            "durations": [],
+            "cost": 0.0,
+            "has_cost": False,
+        })
+        entry["count"] += 1
+        if t.status == TicketStatus.COMPLETED:
+            entry["completed"] += 1
+            if t.duration_days is not None:
+                entry["durations"].append(t.duration_days)
+        if t.service_cost is not None:
+            entry["cost"] += float(t.service_cost)
+            entry["has_cost"] = True
+
+    supplier_stats = []
+    for entry in sorted(sup_map.values(), key=lambda e: (e["cost"], e["count"]), reverse=True):
+        avg_d = (
+            round(sum(entry["durations"]) / len(entry["durations"]), 1)
+            if entry["durations"] else None
+        )
+        supplier_stats.append({
+            "name": entry["name"],
+            "count": entry["count"],
+            "completed": entry["completed"],
+            "avg_days": avg_d,
+            "cost_formatted": format_brl(entry["cost"]) if entry["has_cost"] else "—",
+        })
+
     return templates.TemplateResponse(
         "admin/reports.html",
         {
@@ -477,6 +575,17 @@ def reports(
             "by_priority": by_priority,
             "recent_tickets": recent_tickets,
             "daily_counts": daily_counts,
+            "total_cost_formatted": format_brl(total_cost_num) if cost_tickets_count else "R$ 0,00",
+            "avg_cost_formatted": format_brl(avg_cost_num) if avg_cost_num is not None else "—",
+            "cost_tickets_count": cost_tickets_count,
+            "avg_duration_days": avg_duration_days,
+            "max_duration_days": max_duration_days,
+            "duration_tickets_count": duration_tickets_count,
+            "cost_by_category": cost_by_category,
+            "duration_by_category": duration_by_category,
+            "monthly_costs": monthly_costs,
+            "supplier_stats": supplier_stats,
+            "completed_works": completed_tickets[:20],
             "TicketStatus": TicketStatus,
             "STATUS_LABELS": STATUS_LABELS,
             "STATUS_COLORS": STATUS_COLORS,

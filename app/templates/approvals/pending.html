@@ -2,6 +2,12 @@
 {% block title %}Fila de Aprovações{% endblock %}
 {% block page_title %}Fila de Aprovações e Execução{% endblock %}
 
+{% block navbar_actions %}
+<a href="/approvals/calendar" class="btn btn-outline-primary btn-sm">
+  <i class="bi bi-calendar3 me-1"></i>Calendário de Manutenções
+</a>
+{% endblock %}
+
 {#
   Stepper visual do fluxo de aprovação.
   - current_level: nível atual (int) ou None
@@ -219,9 +225,9 @@
   <div class="card-body p-0">
     {% if approved_tickets %}
     <div class="table-responsive">
-      <table class="table table-hover table-sm mb-0">
+      <table class="table table-hover table-sm mb-0 align-middle">
         <thead class="table-light">
-          <tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Local</th><th>Agendado</th><th></th></tr>
+          <tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Fornecedor</th><th>Local</th><th>Agendado</th><th></th></tr>
         </thead>
         <tbody class="small">
           {% for t in approved_tickets %}
@@ -231,11 +237,12 @@
             <td>{{ t.creator.name }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
             <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
+            <td class="text-muted">{{ t.supplier or '—' }}</td>
             <td class="text-muted">{{ t.location or '—' }}</td>
             <td class="text-muted">{{ t.scheduled_date.strftime('%d/%m/%Y') if t.scheduled_date else '—' }}</td>
             <td>
               <a href="/tickets/{{ t.id }}" class="btn btn-sm btn-warning">
-                <i class="bi bi-tools me-1"></i>Iniciar
+                <i class="bi bi-calendar-check me-1"></i>Agendar / Iniciar
               </a>
             </td>
           </tr>
@@ -260,9 +267,9 @@
   <div class="card-body p-0">
     {% if inprogress_tickets %}
     <div class="table-responsive">
-      <table class="table table-hover table-sm mb-0">
+      <table class="table table-hover table-sm mb-0 align-middle">
         <thead class="table-light">
-          <tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Local</th><th></th></tr>
+          <tr><th>#</th><th>Título</th><th>Solicitante</th><th>Categoria</th><th>Prioridade</th><th>Fornecedor</th><th>Início</th><th>Local</th><th></th></tr>
         </thead>
         <tbody class="small">
           {% for t in inprogress_tickets %}
@@ -272,6 +279,8 @@
             <td>{{ t.creator.name }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
             <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
+            <td class="text-muted">{{ t.supplier or '—' }}</td>
+            <td class="text-muted">{{ t.effective_start_date.strftime('%d/%m/%Y') if t.effective_start_date else '—' }}</td>
             <td class="text-muted">{{ t.location or '—' }}</td>
             <td>
               <a href="/tickets/{{ t.id }}" class="btn btn-sm btn-success">

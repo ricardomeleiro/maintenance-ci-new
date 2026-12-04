@@ -2,40 +2,233 @@
 {% block title %}Relatórios{% endblock %}
 {% block page_title %}Relatórios e Indicadores{% endblock %}
 
+{% block navbar_actions %}
+<a href="/approvals/calendar" class="btn btn-sm btn-outline-primary">
+  <i class="bi bi-calendar3 me-1"></i>Calendário de Manutenções
+</a>
+{% endblock %}
+
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 {% endblock %}
 
 {% block content %}
-<!-- KPI Cards -->
+<!-- KPI Cards: Volume de Chamados -->
 <div class="row g-3 mb-4">
   <div class="col-sm-4">
     <div class="card border-0 shadow-sm text-center">
-      <div class="card-body py-4">
-        <div class="fs-1 fw-bold text-primary">{{ total }}</div>
-        <div class="text-muted">Total de chamados</div>
+      <div class="card-body py-3">
+        <div class="fs-2 fw-bold text-primary">{{ total }}</div>
+        <div class="text-muted small">Total de chamados</div>
       </div>
     </div>
   </div>
   <div class="col-sm-4">
     <div class="card border-0 shadow-sm text-center">
-      <div class="card-body py-4">
-        <div class="fs-1 fw-bold text-warning">{{ open_count }}</div>
-        <div class="text-muted">Em aberto</div>
+      <div class="card-body py-3">
+        <div class="fs-2 fw-bold text-warning">{{ open_count }}</div>
+        <div class="text-muted small">Em aberto</div>
       </div>
     </div>
   </div>
   <div class="col-sm-4">
     <div class="card border-0 shadow-sm text-center">
-      <div class="card-body py-4">
-        <div class="fs-1 fw-bold text-success">{{ completed_count }}</div>
-        <div class="text-muted">Concluídos</div>
+      <div class="card-body py-3">
+        <div class="fs-2 fw-bold text-success">{{ completed_count }}</div>
+        <div class="text-muted small">Concluídos</div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Charts -->
+<!-- KPI Cards: Indicadores de Duração da Obra e Custo -->
+<h6 class="text-uppercase text-muted small fw-bold mb-2">
+  <i class="bi bi-graph-up-arrow me-1"></i>Indicadores de Obras, Prazos e Custos
+</h6>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-success h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-cash-stack me-1"></i>Custo Total Acumulado</div>
+        <div class="fs-4 fw-bold text-success">{{ total_cost_formatted }}</div>
+        <div class="text-muted" style="font-size:0.75rem">{{ cost_tickets_count }} serviço(s) com valor informado</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-primary h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-calculator me-1"></i>Custo Médio por Obra</div>
+        <div class="fs-4 fw-bold text-primary">{{ avg_cost_formatted }}</div>
+        <div class="text-muted" style="font-size:0.75rem">Média entre obras com valor</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-info h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-stopwatch me-1"></i>Duração Média da Obra</div>
+        <div class="fs-4 fw-bold text-info">
+          {% if avg_duration_days is not none %}
+            {{ (avg_duration_days|string).replace('.', ',') }} dias
+          {% else %}
+            —
+          {% endif %}
+        </div>
+        <div class="text-muted" style="font-size:0.75rem">{{ duration_tickets_count }} obra(s) com início e conclusão</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-secondary h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-1"><i class="bi bi-calendar-range me-1"></i>Maior Duração Registrada</div>
+        <div class="fs-4 fw-bold text-secondary">
+          {% if max_duration_days is not none %}
+            {{ max_duration_days }} {{ 'dia' if max_duration_days == 1 else 'dias' }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+        <div class="text-muted" style="font-size:0.75rem">Entre início e conclusão</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Gráficos de Custo e Duração -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Custo por Categoria (R$)</div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        {% if cost_by_category %}
+        <canvas id="chartCostCategory" height="220"></canvas>
+        {% else %}
+        <div class="text-muted small text-center py-4">Nenhum valor de serviço registrado ainda.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Duração Média por Categoria (dias)</div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        {% if duration_by_category %}
+        <canvas id="chartDurationCategory" height="220"></canvas>
+        {% else %}
+        <div class="text-muted small text-center py-4">Nenhuma obra concluída com datas de início e fim ainda.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">Evolução Mensal de Custos (R$)</div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        {% if monthly_costs %}
+        <canvas id="chartMonthlyCost" height="220"></canvas>
+        {% else %}
+        <div class="text-muted small text-center py-4">Sem histórico mensal de custos.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Desempenho por Fornecedor -->
+{% if supplier_stats %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-semibold">
+    <i class="bi bi-building me-1"></i>Indicadores por Fornecedor
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Fornecedor</th>
+            <th class="text-center">Total de Chamados</th>
+            <th class="text-center">Concluídos</th>
+            <th class="text-center">Duração Média</th>
+            <th class="text-end pe-3">Custo Acumulado</th>
+          </tr>
+        </thead>
+        <tbody class="small">
+          {% for s in supplier_stats %}
+          <tr>
+            <td class="fw-semibold">{{ s.name }}</td>
+            <td class="text-center">{{ s.count }}</td>
+            <td class="text-center">{{ s.completed }}</td>
+            <td class="text-center">
+              {% if s.avg_days is not none %}
+                {{ (s.avg_days|string).replace('.', ',') }} dias
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td class="text-end pe-3 fw-semibold text-success">{{ s.cost_formatted }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Tabela detalhada de Obras Concluídas -->
+{% if completed_works %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-semibold">
+    <i class="bi bi-check2-circle text-success me-1"></i>Detalhamento de Serviços Concluídos (Prazo e Custo)
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover table-sm mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Título</th>
+            <th>Categoria</th>
+            <th>Fornecedor</th>
+            <th>Início</th>
+            <th>Conclusão</th>
+            <th class="text-center">Duração</th>
+            <th class="text-end pe-3">Valor</th>
+          </tr>
+        </thead>
+        <tbody class="small">
+          {% for t in completed_works %}
+          <tr onclick="location.href='/tickets/{{ t.id }}'">
+            <td class="text-muted">{{ t.id }}</td>
+            <td class="fw-semibold">{{ t.title }}</td>
+            <td>{{ CATEGORY_LABELS[t.category] }}</td>
+            <td>{{ t.supplier or '—' }}</td>
+            <td class="text-muted">{{ t.effective_start_date.strftime('%d/%m/%Y') if t.effective_start_date else '—' }}</td>
+            <td class="text-muted">{{ t.completed_at.strftime('%d/%m/%Y') if t.completed_at else '—' }}</td>
+            <td class="text-center">
+              {% if t.duration_days is not none %}
+                <span class="badge bg-light text-dark border">
+                  {% if t.duration_days == 0 %}Mesmo dia{% else %}{{ t.duration_days }}d{% endif %}
+                </span>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td class="text-end pe-3 fw-semibold {% if t.service_cost is not none %}text-success{% else %}text-muted{% endif %}">
+              {{ t.cost_formatted }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Charts de Volume -->
 <div class="row g-3 mb-4">
   <div class="col-md-4">
     <div class="card border-0 shadow-sm h-100">
@@ -78,7 +271,7 @@
     <div class="table-responsive">
       <table class="table table-hover mb-0">
         <thead class="table-light">
-          <tr><th>#</th><th>Título</th><th>Categoria</th><th>Prioridade</th><th>Status</th><th>Data</th></tr>
+          <tr><th>#</th><th>Título</th><th>Categoria</th><th>Prioridade</th><th>Fornecedor</th><th>Status</th><th>Data</th></tr>
         </thead>
         <tbody>
           {% for t in recent_tickets %}
@@ -87,6 +280,7 @@
             <td>{{ t.title }}</td>
             <td>{{ CATEGORY_LABELS[t.category] }}</td>
             <td><span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}">{{ PRIORITY_LABELS[t.priority] }}</span></td>
+            <td class="text-muted small">{{ t.supplier or '—' }}</td>
             <td><span class="badge bg-{{ STATUS_COLORS[t.status] }}">{{ STATUS_LABELS[t.status] }}</span></td>
             <td class="text-muted small">{{ t.created_at.strftime('%d/%m/%Y') }}</td>
           </tr>
@@ -103,7 +297,9 @@
 const COLORS = ['#0d6efd','#6f42c1','#d63384','#fd7e14','#ffc107','#198754','#dc3545','#0dcaf0'];
 
 function pie(id, labels, data) {
-  new Chart(document.getElementById(id), {
+  const el = document.getElementById(id);
+  if (!el) return;
+  new Chart(el, {
     type: 'doughnut',
     data: { labels, datasets: [{ data, backgroundColor: COLORS }] },
     options: { plugins: { legend: { position: 'bottom' } }, responsive: true }
@@ -137,5 +333,68 @@ new Chart(document.getElementById('chartDaily'), {
   },
   options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
 });
+
+{% if cost_by_category %}
+new Chart(document.getElementById('chartCostCategory'), {
+  type: 'bar',
+  data: {
+    labels: [{% for lbl, val in cost_by_category %}"{{ lbl }}"{% if not loop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+      label: 'Custo (R$)',
+      data: [{% for lbl, val in cost_by_category %}{{ '%.2f'|format(val) }}{% if not loop.last %},{% endif %}{% endfor %}],
+      backgroundColor: '#19875499',
+      borderColor: '#198754',
+      borderWidth: 1,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+{% endif %}
+
+{% if duration_by_category %}
+new Chart(document.getElementById('chartDurationCategory'), {
+  type: 'bar',
+  data: {
+    labels: [{% for lbl, val in duration_by_category %}"{{ lbl }}"{% if not loop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+      label: 'Dias',
+      data: [{% for lbl, val in duration_by_category %}{{ val }}{% if not loop.last %},{% endif %}{% endfor %}],
+      backgroundColor: '#0dcaf099',
+      borderColor: '#0dcaf0',
+      borderWidth: 1,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+{% endif %}
+
+{% if monthly_costs %}
+new Chart(document.getElementById('chartMonthlyCost'), {
+  type: 'bar',
+  data: {
+    labels: [{% for lbl, val in monthly_costs %}"{{ lbl }}"{% if not loop.last %},{% endif %}{% endfor %}],
+    datasets: [{
+      label: 'Custo Mensal (R$)',
+      data: [{% for lbl, val in monthly_costs %}{{ '%.2f'|format(val) }}{% if not loop.last %},{% endif %}{% endfor %}],
+      backgroundColor: '#0d6efd88',
+      borderColor: '#0d6efd',
+      borderWidth: 1,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+{% endif %}
 </script>
 {% endblock %}

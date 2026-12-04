@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String, Text, Boolean, Enum, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, Boolean, Enum, DateTime, Numeric, ForeignKey
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from database import Base
@@ -85,6 +85,15 @@ def get_ticket_status_label(ticket) -> str:
     return STATUS_LABELS.get(ticket.status, ticket.status.value)
 
 
+def format_brl(value) -> str:
+    """Formata um número/Decimal como moeda brasileira (R$ 1.234,56)."""
+    if value is None:
+        return "—"
+    num = float(value)
+    formatted = f"{num:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"R$ {formatted}"
+
+
 class Ticket(Base):
     __tablename__ = "tickets"
 
@@ -104,8 +113,14 @@ class Ticket(Base):
     # Nível de aprovação atual (1 = N1, 2 = N2, …); null quando não está em análise
     current_approval_level = Column(Integer, nullable=True)
 
+    # Fornecedor (definido na aprovação N2 / execução)
+    supplier = Column(String(300), nullable=True)
+
+    # Datas e custos de execução
     scheduled_date = Column(DateTime, nullable=True)
+    started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
+    service_cost = Column(Numeric(12, 2), nullable=True)
     created_at = Column(DateTime, default=func.now(), index=True)
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
 
@@ -128,6 +143,22 @@ class Ticket(Base):
     @property
     def status_label(self) -> str:
         return get_ticket_status_label(self)
+
+    @property
+    def effective_start_date(self):
+        return self.started_at or self.scheduled_date
+
+    @property
+    def duration_days(self):
+        start_ref = self.started_at or self.scheduled_date
+        if not start_ref or not self.completed_at:
+            return None
+        delta = (self.completed_at.date() - start_ref.date()).days
+        return max(delta, 0)
+
+    @property
+    def cost_formatted(self) -> str:
+        return format_brl(self.service_cost)
 
 
 class TicketComment(Base):

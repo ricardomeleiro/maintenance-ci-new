@@ -40,6 +40,11 @@
         </a>
       </li>
       <li class="nav-item">
+        <a href="/approvals/calendar" class="nav-link text-white {% if '/approvals/calendar' in request.url.path %}active bg-primary rounded mx-2{% endif %}">
+          <i class="bi bi-calendar3 me-2"></i>Calendário
+        </a>
+      </li>
+      <li class="nav-item">
         <a href="/admin/reports" class="nav-link text-white {% if '/admin/reports' in request.url.path %}active bg-primary rounded mx-2{% endif %}">
           <i class="bi bi-bar-chart-line me-2"></i>Relatórios
         </a>

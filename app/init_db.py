@@ -80,6 +80,36 @@ def init():
               END IF;
             END $$;
             """,
+            """
+            DO $$ BEGIN
+              IF NOT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_name='tickets' AND column_name='supplier'
+              ) THEN
+                ALTER TABLE tickets ADD COLUMN supplier VARCHAR(300);
+              END IF;
+            END $$;
+            """,
+            """
+            DO $$ BEGIN
+              IF NOT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_name='tickets' AND column_name='started_at'
+              ) THEN
+                ALTER TABLE tickets ADD COLUMN started_at TIMESTAMP;
+              END IF;
+            END $$;
+            """,
+            """
+            DO $$ BEGIN
+              IF NOT EXISTS (
+                SELECT 1 FROM information_schema.columns
+                WHERE table_name='tickets' AND column_name='service_cost'
+              ) THEN
+                ALTER TABLE tickets ADD COLUMN service_cost NUMERIC(12, 2);
+              END IF;
+            END $$;
+            """,
             # Indice unico funcional case-insensitive em users.email.
             # Impede duplicados que so diferem por caixa (ex.: "Ricardo@..." e "ricardo@...").
             # Tolerante a duplicados pre-existentes: emite WARNING mas nao aborta o startup,

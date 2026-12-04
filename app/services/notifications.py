@@ -199,6 +199,14 @@ async def notify_ticket_created(ticket, creator_name: str, approver_emails: list
     await asyncio.gather(*tasks, return_exceptions=True)
 
 
+def _safe_rel(obj, attr: str):
+    """Safely read an ORM attribute/relationship even if the instance is detached."""
+    try:
+        return getattr(obj, attr, None)
+    except Exception:
+        return None
+
+
 async def notify_requester_status_changed(
     ticket,
     new_status: str,
@@ -227,26 +235,40 @@ async def notify_requester_status_changed(
     )
 
     if new_status == "approved":
-        sd = scheduled_date or ticket.scheduled_date
+        sd = scheduled_date or _safe_rel(ticket, "scheduled_date")
         if sd:
             rows += _row("Data agendada", sd.strftime("%d/%m/%Y"))
-        if getattr(ticket, "assignee", None):
-            rows += _row("Responsável", ticket.assignee.name)
+        sup = _safe_rel(ticket, "supplier")
+        if sup:
+            rows += _row("Fornecedor", sup)
+        assignee = _safe_rel(ticket, "assignee")
+        if assignee:
+            rows += _row("Responsável", assignee.name)
         if note:
             rows += _row("Observação", note)
 
     elif new_status == "rejected":
-        reason = getattr(ticket, "rejection_reason", None) or note or ""
+        reason = _safe_rel(ticket, "rejection_reason") or note or ""
         if reason:
             rows += _row("Motivo da rejeição", reason)
 
     elif new_status == "in_progress":
-        if getattr(ticket, "assignee", None):
-            rows += _row("Responsável pela execução", ticket.assignee.name)
+        start_dt = _safe_rel(ticket, "started_at") or _safe_rel(ticket, "scheduled_date")
+        if start_dt:
+            rows += _row("Data de início", start_dt.strftime("%d/%m/%Y"))
+        sup = _safe_rel(ticket, "supplier")
+        if sup:
+            rows += _row("Fornecedor", sup)
+        assignee = _safe_rel(ticket, "assignee")
+        if assignee:
+            rows += _row("Responsável pela execução", assignee.name)
         if note:
             rows += _row("Observação", note)
 
     elif new_status == "completed":
+        comp_dt = _safe_rel(ticket, "completed_at")
+        if comp_dt:
+            rows += _row("Data de conclusão", comp_dt.strftime("%d/%m/%Y"))
         if note:
             rows += _row("Observação de conclusão", note)
 

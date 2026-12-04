@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+{% block title %}Calendário de Manutenções{% endblock %}
+{% block page_title %}Calendário de Manutenções da Base{% endblock %}
+
+{% block navbar_actions %}
+<a href="/approvals/pending" class="btn btn-outline-secondary btn-sm">
+  <i class="bi bi-inbox me-1"></i>Fila de Aprovações
+</a>
+<a href="/tickets/new" class="btn btn-primary btn-sm">
+  <i class="bi bi-plus-lg me-1"></i>Novo Chamado
+</a>
+{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/pt-br.global.min.js"></script>
+<style>
+  #maintenanceCalendar .fc-toolbar-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-transform: capitalize;
+  }
+  #maintenanceCalendar .fc-event {
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 2px 5px;
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+  #maintenanceCalendar .fc-daygrid-day:hover {
+    background-color: rgba(13, 110, 253, 0.03);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-secondary">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold text-secondary">{{ unscheduled_count }}</div>
+        <div class="text-muted small">Aprovados sem Data</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-primary">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold text-primary">{{ scheduled_count }}</div>
+        <div class="text-muted small">Agendados</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-warning">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold text-warning">{{ inprogress_count }}</div>
+        <div class="text-muted small">Em Execução</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm border-start border-4 border-success">
+      <div class="card-body py-3">
+        <div class="fs-3 fw-bold text-success">{{ completed_month_count }}</div>
+        <div class="text-muted small">Concluídos no Mês</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtros e Legenda -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body py-2 px-3 d-flex flex-wrap gap-3 align-items-center justify-content-between">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <span class="small text-muted fw-semibold me-1"><i class="bi bi-funnel me-1"></i>Filtrar:</span>
+      <select id="calFilterStatus" class="form-select form-select-sm" style="width:auto">
+        <option value="">Todos os status</option>
+        <option value="approved">Agendados (Aprovado)</option>
+        <option value="in_progress">Em Execução</option>
+        <option value="completed">Concluídos</option>
+      </select>
+      <select id="calFilterCategory" class="form-select form-select-sm" style="width:auto">
+        <option value="">Todas as categorias</option>
+        {% for c in TicketCategory %}
+        <option value="{{ c.value }}">{{ CATEGORY_LABELS[c] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="d-flex flex-wrap gap-3 small text-muted">
+      <span><span class="legend-dot" style="background:#0d6efd"></span>Agendado</span>
+      <span><span class="legend-dot" style="background:#f59e0b"></span>Em Execução</span>
+      <span><span class="legend-dot" style="background:#198754"></span>Concluído</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Calendário principal -->
+  <div class="col-xl-9">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div id="maintenanceCalendar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lateral: Chamados aprovados aguardando agendamento -->
+  <div class="col-xl-3">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold small">
+          <i class="bi bi-calendar-plus text-primary me-1"></i>Aguardando Data
+        </span>
+        <span class="badge bg-secondary">{{ unscheduled_count }}</span>
+      </div>
+      <div class="card-body p-2">
+        {% if unscheduled_approved %}
+        <div class="small text-muted px-2 pb-2">
+          Chamados aprovados que ainda não têm data de início definida:
+        </div>
+        <div class="d-flex flex-column gap-2">
+          {% for t in unscheduled_approved %}
+          <div class="border rounded p-2 bg-light">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <a href="/tickets/{{ t.id }}" class="fw-semibold small text-decoration-none">
+                #{{ t.id }} {{ t.title | truncate(40) }}
+              </a>
+              <span class="badge bg-{{ PRIORITY_COLORS[t.priority] }}" style="font-size:0.65rem">
+                {{ PRIORITY_LABELS[t.priority] }}
+              </span>
+            </div>
+            <div class="text-muted mb-2" style="font-size:0.75rem">
+              <div><i class="bi bi-geo-alt me-1"></i>{{ t.location or 'Local não informado' }}</div>
+              {% if t.supplier %}
+              <div><i class="bi bi-building me-1"></i>{{ t.supplier }}</div>
+              {% endif %}
+            </div>
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary w-100 py-1 btn-open-schedule"
+                    data-ticket-id="{{ t.id }}"
+                    data-ticket-title="#{{ t.id }} — {{ t.title }}"
+                    data-supplier="{{ t.supplier or '' }}">
+              <i class="bi bi-calendar-check me-1"></i>Definir Início
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted small">
+          <i class="bi bi-check-circle text-success fs-4 d-block mb-1"></i>
+          Todos os chamados aprovados já estão agendados!
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Detalhes do Evento no Calendário -->
+<div class="modal fade" id="eventDetailModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="evModalTitle">Chamado</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3 d-flex gap-2 align-items-center" id="evModalBadges"></div>
+        <dl class="row mb-0 small" id="evModalDetails"></dl>
+
+        <!-- Reagendar rápido (se aprovado ou em execução) -->
+        <form method="post" id="evRescheduleForm" class="mt-3 pt-3 border-top d-none">
+          <input type="hidden" name="redirect_to" value="/approvals/calendar">
+          <label class="form-label small fw-semibold">Atualizar data de início / agendamento</label>
+          <div class="d-flex gap-2">
+            <input type="date" name="start_date" id="evRescheduleDate" class="form-control form-control-sm">
+            <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap" id="evBtnSaveDate">
+              Salvar Data
+            </button>
+            <button type="submit" class="btn btn-sm btn-warning text-nowrap d-none" id="evBtnStartNow">
+              <i class="bi bi-tools me-1"></i>Iniciar Obra
+            </button>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+        <a href="#" id="evModalLink" class="btn btn-primary btn-sm">
+          Abrir Chamado <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Agendar / Iniciar Chamado Aprovado -->
+<div class="modal fade" id="quickScheduleModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" id="quickScheduleForm">
+      <input type="hidden" name="redirect_to" value="/approvals/calendar">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-calendar-check text-primary me-2"></i>Agendar Manutenção</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          {% if unscheduled_approved %}
+          <div class="mb-3" id="qsSelectWrapper">
+            <label class="form-label small fw-semibold">Chamado aprovado</label>
+            <select id="qsTicketSelect" class="form-select">
+              {% for t in unscheduled_approved %}
+              <option value="{{ t.id }}" data-supplier="{{ t.supplier or '' }}">
+                #{{ t.id }} — {{ t.title }} ({{ t.location or 'Sem local' }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Data de início da tarefa <span class="text-muted fw-normal">(opcional)</span></label>
+            <input type="date" name="start_date" id="qsStartDate" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Fornecedor <span class="text-muted fw-normal">(opcional)</span></label>
+            <input type="text" name="supplier" id="qsSupplier" class="form-control" placeholder="Nome do fornecedor…">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Observação <span class="text-muted">(opcional)</span></label>
+            <textarea name="note" class="form-control" rows="2" placeholder="Observações de agendamento…"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <div class="d-flex gap-2">
+            <button type="submit" id="qsBtnScheduleOnly" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-calendar-plus me-1"></i>Apenas Agendar
+            </button>
+            <button type="submit" id="qsBtnStartExec" class="btn btn-warning btn-sm">
+              <i class="bi bi-tools me-1"></i>Confirmar e Iniciar
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const calendarEl = document.getElementById('maintenanceCalendar');
+  const statusSelect = document.getElementById('calFilterStatus');
+  const categorySelect = document.getElementById('calFilterCategory');
+
+  const evModal = new bootstrap.Modal(document.getElementById('eventDetailModal'));
+  const qsModalEl = document.getElementById('quickScheduleModal');
+  const qsModal = qsModalEl ? new bootstrap.Modal(qsModalEl) : null;
+  const qsTicketSelect = document.getElementById('qsTicketSelect');
+  const qsStartDate = document.getElementById('qsStartDate');
+  const qsSupplier = document.getElementById('qsSupplier');
+  const qsForm = document.getElementById('quickScheduleForm');
+  const qsBtnScheduleOnly = document.getElementById('qsBtnScheduleOnly');
+  const qsBtnStartExec = document.getElementById('qsBtnStartExec');
+
+  function updateQsRoutes() {
+    if (!qsTicketSelect) return;
+    const tid = qsTicketSelect.value;
+    const opt = qsTicketSelect.options[qsTicketSelect.selectedIndex];
+    if (opt && qsSupplier) {
+      qsSupplier.value = opt.dataset.supplier || '';
+    }
+    qsForm.action = `/approvals/${tid}/start`;
+    qsBtnScheduleOnly.setAttribute('formaction', `/approvals/${tid}/schedule`);
+    qsBtnStartExec.setAttribute('formaction', `/approvals/${tid}/start`);
+  }
+
+  if (qsTicketSelect) {
+    qsTicketSelect.addEventListener('change', updateQsRoutes);
+    updateQsRoutes();
+  }
+
+  document.querySelectorAll('.btn-open-schedule').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!qsTicketSelect || !qsModal) return;
+      qsTicketSelect.value = btn.dataset.ticketId;
+      updateQsRoutes();
+      qsModal.show();
+    });
+  });
+
+  const calendar = new FullCalendar.Calendar(calendarEl, {
+    locale: 'pt-br',
+    initialView: 'dayGridMonth',
+    height: 'auto',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'dayGridMonth,dayGridWeek,listMonth'
+    },
+    buttonText: {
+      today: 'Hoje',
+      month: 'Mês',
+      week: 'Semana',
+      list: 'Lista'
+    },
+    events: function (info, successCallback, failureCallback) {
+      const params = new URLSearchParams();
+      if (statusSelect.value) params.set('status', statusSelect.value);
+      if (categorySelect.value) params.set('category', categorySelect.value);
+      fetch('/approvals/calendar/events?' + params.toString())
+        .then(r => r.json())
+        .then(data => successCallback(data))
+        .catch(err => failureCallback(err));
+    },
+    dateClick: function (info) {
+      if (qsTicketSelect && qsTicketSelect.options.length > 0 && qsModal) {
+        qsStartDate.value = info.dateStr;
+        updateQsRoutes();
+        qsModal.show();
+      }
+    },
+    eventClick: function (info) {
+      const p = info.event.extendedProps;
+      document.getElementById('evModalTitle').textContent = `#${p.ticket_id} — ${p.raw_title}`;
+      document.getElementById('evModalBadges').innerHTML =
+        `<span class="badge bg-${p.status_color}">${p.status_label}</span>` +
+        `<span class="badge bg-${p.priority_color}">${p.priority_label}</span>` +
+        `<span class="badge bg-light text-dark border">${p.category_label}</span>`;
+
+      let rows = `
+        <dt class="col-4 text-muted">Local</dt><dd class="col-8">${p.location}</dd>
+        <dt class="col-4 text-muted">Solicitante</dt><dd class="col-8">${p.requester}</dd>
+        <dt class="col-4 text-muted">Fornecedor</dt><dd class="col-8">${p.supplier}</dd>
+      `;
+      if (p.scheduled_date) {
+        rows += `<dt class="col-4 text-muted">Agendado</dt><dd class="col-8">${p.scheduled_date}</dd>`;
+      }
+      if (p.started_at) {
+        rows += `<dt class="col-4 text-muted">Início da obra</dt><dd class="col-8">${p.started_at}</dd>`;
+      }
+      if (p.completed_at) {
+        rows += `<dt class="col-4 text-muted">Concluído em</dt><dd class="col-8">${p.completed_at}</dd>`;
+      }
+      if (p.duration_days !== null && p.duration_days !== undefined) {
+        const dTxt = p.duration_days === 0 ? 'Mesmo dia' : `${p.duration_days} dia(s)`;
+        rows += `<dt class="col-4 text-muted">Duração</dt><dd class="col-8">${dTxt}</dd>`;
+      }
+      if (p.cost_formatted) {
+        rows += `<dt class="col-4 text-muted">Valor</dt><dd class="col-8 fw-semibold text-success">${p.cost_formatted}</dd>`;
+      }
+      document.getElementById('evModalDetails').innerHTML = rows;
+      document.getElementById('evModalLink').href = p.ticket_url;
+
+      const reschedForm = document.getElementById('evRescheduleForm');
+      const reschedDate = document.getElementById('evRescheduleDate');
+      const btnSaveDate = document.getElementById('evBtnSaveDate');
+      const btnStartNow = document.getElementById('evBtnStartNow');
+
+      if (p.status === 'approved' || p.status === 'in_progress') {
+        reschedForm.classList.remove('d-none');
+        reschedForm.action = `/approvals/${p.ticket_id}/schedule`;
+        btnSaveDate.setAttribute('formaction', `/approvals/${p.ticket_id}/schedule`);
+        reschedDate.value = p.start_iso || '';
+        if (p.status === 'approved') {
+          btnStartNow.classList.remove('d-none');
+          btnStartNow.setAttribute('formaction', `/approvals/${p.ticket_id}/start`);
+        } else {
+          btnStartNow.classList.add('d-none');
+        }
+      } else {
+        reschedForm.classList.add('d-none');
+      }
+
+      evModal.show();
+    }
+  });
+
+  calendar.render();
+
+  statusSelect.addEventListener('change', () => calendar.refetchEvents());
+  categorySelect.addEventListener('change', () => calendar.refetchEvents());
+});
+</script>
+{% endblock %}
