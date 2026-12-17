@@ -17,7 +17,7 @@ fi
 
 echo "==> Verificando alteracoes..."
 git add -A
-git reset -q -- .env .env.portainer.local 2>/dev/null || true
+git reset -q -- .env .env.portainer.local env.portainer.env 2>/dev/null || true
 git status -s
 
 if ! git diff --cached --quiet; then

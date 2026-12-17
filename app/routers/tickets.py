@@ -151,11 +151,13 @@ async def create_ticket(
 
     add_audit(db, current_user.id, "ticket_created", "ticket", ticket.id, {"title": title})
 
-    approver_emails = [
-        u.email for u in db.query(User).filter(
+    approver_emails = list(dict.fromkeys(
+        u.email.strip().lower()
+        for u in db.query(User).filter(
             User.role.in_([Role.APPROVER, Role.ADMIN]), User.is_active == True
         ).all()
-    ]
+        if u.email and u.email.strip()
+    ))
     from services.notifications import notify_ticket_created
     background_tasks.add_task(
         notify_ticket_created, ticket, current_user.name, approver_emails,

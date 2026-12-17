@@ -103,45 +103,105 @@ def _log_email_sync(
 
 # ── Transport ─────────────────────────────────────────────────────────────────
 
+_smtp_lock: Optional[asyncio.Lock] = None
+
+
+def _get_smtp_lock() -> asyncio.Lock:
+    """Return a lazily initialized lock bound to the active event loop."""
+    global _smtp_lock
+    if _smtp_lock is None:
+        _smtp_lock = asyncio.Lock()
+    return _smtp_lock
+
+
+def _build_message(to: str, subject: str, html_body: str) -> MIMEMultipart:
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM}>"
+    msg["To"] = to
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+    return msg
+
+
+async def _send_email_batch(
+    recipients: list[str],
+    subject: str,
+    html_body: str,
+    ticket_id: Optional[int] = None,
+) -> None:
+    """Send the same email sequentially over a single SMTP session to respect
+    Office 365's concurrent-connection limit (4.3.2)."""
+    unique_recipients = list(
+        dict.fromkeys(r.strip().lower() for r in recipients if r and r.strip())
+    )
+    if not unique_recipients:
+        return
+
+    loop = asyncio.get_running_loop()
+    smtp_host = (settings.SMTP_HOST or "").strip()
+    smtp_user = (settings.SMTP_USER or "").strip()
+
+    if not smtp_host or not smtp_user:
+        for to in unique_recipients:
+            logger.warning("SMTP not configured — skipping e-mail to %s", to)
+            await loop.run_in_executor(
+                None, _log_email_sync, to, subject, "skipped", "SMTP not configured", ticket_id
+            )
+        return
+
+    async with _get_smtp_lock():
+        smtp = aiosmtplib.SMTP(
+            hostname=smtp_host,
+            port=settings.SMTP_PORT,
+            start_tls=True,
+            timeout=30,
+        )
+        try:
+            await smtp.connect()
+            await smtp.login(smtp_user, settings.SMTP_PASSWORD)
+        except Exception as exc:
+            logger.error("SMTP connection/login failed: %s", exc)
+            for to in unique_recipients:
+                await loop.run_in_executor(
+                    None, _log_email_sync, to, subject, "failed", str(exc), ticket_id
+                )
+            try:
+                await smtp.quit()
+            except Exception:
+                pass
+            return
+
+        try:
+            for to in unique_recipients:
+                msg = _build_message(to, subject, html_body)
+                try:
+                    if not smtp.is_connected:
+                        await smtp.connect()
+                        await smtp.login(smtp_user, settings.SMTP_PASSWORD)
+                    await smtp.send_message(msg)
+                    logger.info("E-mail sent to %s — %s", to, subject)
+                    await loop.run_in_executor(
+                        None, _log_email_sync, to, subject, "sent", None, ticket_id
+                    )
+                except Exception as exc:
+                    logger.error("Failed to send e-mail to %s: %s", to, exc)
+                    await loop.run_in_executor(
+                        None, _log_email_sync, to, subject, "failed", str(exc), ticket_id
+                    )
+        finally:
+            try:
+                await smtp.quit()
+            except Exception:
+                pass
+
+
 async def _send_email(
     to: str,
     subject: str,
     html_body: str,
     ticket_id: Optional[int] = None,
 ) -> None:
-    loop = asyncio.get_running_loop()
-
-    if not settings.SMTP_HOST or not settings.SMTP_USER:
-        logger.warning("SMTP not configured — skipping e-mail to %s", to)
-        await loop.run_in_executor(
-            None, _log_email_sync, to, subject, "skipped", "SMTP not configured", ticket_id
-        )
-        return
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"] = f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM}>"
-    msg["To"] = to
-    msg.attach(MIMEText(html_body, "html", "utf-8"))
-
-    try:
-        await aiosmtplib.send(
-            msg,
-            hostname=settings.SMTP_HOST,
-            port=settings.SMTP_PORT,
-            username=settings.SMTP_USER,
-            password=settings.SMTP_PASSWORD,
-            start_tls=True,
-        )
-        logger.info("E-mail sent to %s — %s", to, subject)
-        await loop.run_in_executor(
-            None, _log_email_sync, to, subject, "sent", None, ticket_id
-        )
-    except Exception as exc:
-        logger.error("Failed to send e-mail to %s: %s", to, exc)
-        await loop.run_in_executor(
-            None, _log_email_sync, to, subject, "failed", str(exc), ticket_id
-        )
+    await _send_email_batch([to], subject, html_body, ticket_id)
 
 
 async def _send_teams(title: str, message: str, color: str = "0078D4") -> None:
@@ -194,9 +254,11 @@ async def notify_ticket_created(ticket, creator_name: str, approver_emails: list
         f"Solicitante: {creator_name} | {category} | Prioridade: {priority}"
         + (f" | {ticket.location}" if ticket.location else "")
     )
-    tasks = [_send_email(e, subject, html, ticket.id) for e in approver_emails]
-    tasks.append(_send_teams(f"Novo Chamado #{ticket.id}", teams_text, color))
-    await asyncio.gather(*tasks, return_exceptions=True)
+    await asyncio.gather(
+        _send_email_batch(approver_emails, subject, html, ticket.id),
+        _send_teams(f"Novo Chamado #{ticket.id}", teams_text, color),
+        return_exceptions=True,
+    )
 
 
 def _safe_rel(obj, attr: str):
